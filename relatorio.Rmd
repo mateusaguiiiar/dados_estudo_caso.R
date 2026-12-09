@@ -1,0 +1,194 @@
+---
+title: "Estudo de Caso no R — Rede de Supermercados Serra Verde"
+subtitle: "Estatística 2 (SOF0027G) — UPE Campus Garanhuns"
+author: "Mateus Aguiar"
+date: "Dezembro de 2026"
+output:
+  pdf_document:
+    toc: false
+    number_sections: false
+geometry: margin=2cm
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 6, fig.height = 3.8)
+library(BSDA)
+alpha <- 0.05
+```
+
+**Professor:** Dr. Lucas Silva do Amaral | **Nível de significância adotado:** $\alpha = 0,05$.
+
+---
+
+# Etapa 1: Valor Gasto por Compra (R$)
+
+```{r etapa1}
+centro <- c(128.97, 168.19, 181.26, 180.99, 206.17, 135.67, 165.41, 136.28, 102.40, 125.48,
+            152.36, 118.71, 141.87, 183.85, 166.25, 166.31, 159.04, 142.39,  88.23, 179.73)
+helio  <- c( 80.80, 132.48, 122.75, 130.12, 133.57, 115.98, 153.03,  87.45, 149.76,  75.24,
+            161.59, 110.73, 137.22, 171.24,  61.12, 116.56, 143.20, 152.98)
+
+# (a) Medidas descritivas
+sapply(list(Centro = centro, Heliopolis = helio),
+       function(x) c(Media = mean(x), Mediana = median(x), DP = sd(x)))
+```
+
+* **(a) Descrição das diferenças:** A loja Centro apresenta gasto médio ($\text{R\$ } 151,48$) e mediano ($\text{R\$ } 155,70$) superiores aos da loja Heliópolis (média de $\text{R\$ } 124,21$ e mediana de $\text{R\$ } 127,44$). A dispersão é semelhante nas duas lojas, com desvios padrão próximos de $\text{R\$ } 30,29$ e $\text{R\$ } 31,42$.
+
+```{r etapa1_testes}
+# (b) Teste Z (sigma1 = 32, sigma2 = 30)
+z.test(centro, helio, alternative = "greater", sigma.x = 32, sigma.y = 30)
+qnorm(1 - alpha) # Valor crítico Z
+
+# (c) Teste F para variâncias
+var.test(centro, helio)
+qf(c(alpha / 2, 1 - alpha / 2), 19, 17) # Valores críticos F
+
+# (d) Teste t com variância combinada
+t.test(centro, helio, alternative = "greater", var.equal = TRUE)
+qt(1 - alpha, 36) # Valor crítico t
+```
+
+* **(b) Teste Z para duas médias:**
+  * **Hipóteses:** $H_0: \mu_1 \le \mu_2$ vs. $H_1: \mu_1 > \mu_2$.
+  * **Resultados:** $Z_{\text{obs}} = 2,7104$ | $Z_{\text{crít}} = 1,6449$ | $\text{valor-p} = 0,00336$.
+  * **Conclusão:** Como $\text{valor-p} \le 0,05$, rejeita-se $H_0$. Há evidência estatística de que o valor médio gasto por compra na loja Centro é superior ao da loja Heliópolis.
+* **(c) Teste F para igualdade de variâncias:**
+  * **Hipóteses:** $H_0: \sigma_1^2 = \sigma_2^2$ vs. $H_1: \sigma_1^2 \ne \sigma_2^2$.
+  * **Resultados:** $F_{\text{obs}} = 0,9293$ | Região crítica: $F < 0,3825$ ou $F > 2,6730$ | $\text{valor-p} = 0,8728$.
+  * **Conclusão:** Como $\text{valor-p} > 0,05$, não se rejeita $H_0$. As variâncias populacionais podem ser consideradas iguais, indicando o uso do teste $t$ com variância combinada.
+* **(d) Teste t com variância combinada:**
+  * **Hipóteses:** $H_0: \mu_1 \le \mu_2$ vs. $H_1: \mu_1 > \mu_2$.
+  * **Resultados:** $t_{\text{obs}} = 2,7235$ ($gl = 36$) | $t_{\text{crít}} = 1,6883$ | $\text{valor-p} = 0,00495$.
+  * **Conclusão:** Como $\text{valor-p} \le 0,05$, rejeita-se $H_0$, confirmando que o tíquete médio da loja Centro é maior que o da loja Heliópolis.
+* **(e) Comparação entre (b) e (d):** Ambos os testes levam à mesma conclusão (rejeição de $H_0$), pois os desvios padrão amostrais ($30,29$ e $31,42$) são muito próximos dos valores históricos ($\sigma_1 = 32$ e $\sigma_2 = 30$). O valor-p do teste $t$ ($0,00495$) é ligeiramente maior que o do teste $Z$ ($0,00336$) devido às caudas mais pesadas da distribuição $t$ de Student, que penalizam a estimação das variâncias pela amostra.
+
+---
+
+# Etapa 2: Tempo de Espera na Fila do Caixa (Minutos)
+
+```{r etapa2}
+c2 <- c(8.4, 9.2, 4.4, 7.0, 8.3, 8.7, 7.9, 8.8, 7.5, 7.8, 7.4, 6.0, 6.3, 7.6, 6.6)
+h2 <- c(12.6, 12.6, 14.1, 8.8, 12.9, 6.3, 6.5, 9.1, 9.7, 4.3, 3.9, 9.9, 6.4, 12.4, 10.0, 9.8)
+
+# (a) Medidas descritivas e diagrama de caixa
+sapply(list(Centro = c2, Heliopolis = h2),
+       function(x) c(Media = mean(x), Mediana = median(x), DP = sd(x), IIQ = IQR(x)))
+
+boxplot(c2, h2, names = c("Centro", "Heliópolis"),
+        main = "Tempo de Espera na Fila do Caixa",
+        ylab = "Tempo de espera (min)", col = c("lightblue", "lightgreen"))
+```
+
+* **(a) Comparação da dispersão:** A loja Heliópolis apresenta dispersão muito maior (desvio padrão de $3,10\text{ min}$ e $\text{IIQ} = 5,88\text{ min}$) em comparação à loja Centro (desvio padrão de $1,24\text{ min}$ e $\text{IIQ} = 1,55\text{ min}$), além de apresentar tempos mais elevados no geral.
+
+```{r etapa2_testes}
+# (b) Teste F
+var.test(c2, h2)
+qf(c(alpha / 2, 1 - alpha / 2), 14, 15)
+
+# (c) Teste t de Welch
+res_welch <- t.test(c2, h2, alternative = "two.sided", var.equal = FALSE)
+res_welch
+
+# (d) Graus de liberdade de Welch
+v1 <- var(c2); v2 <- var(h2); n1 <- length(c2); n2 <- length(h2)
+nu <- (v1 / n1 + v2 / n2)^2 / ((v1 / n1)^2 / (n1 - 1) + (v2 / n2)^2 / (n2 - 1))
+c(nu_exato = nu, crit_exato = qt(1 - alpha / 2, nu),
+  nu_inteiro = floor(nu), crit_inteiro = qt(1 - alpha / 2, floor(nu)))
+```
+
+* **(b) Teste F para igualdade de variâncias:**
+  * **Hipóteses:** $H_0: \sigma_1^2 = \sigma_2^2$ vs. $H_1: \sigma_1^2 \ne \sigma_2^2$.
+  * **Resultados:** $F_{\text{obs}} = 0,1593$ | Região crítica: $F < 0,3488$ ou $F > 2,9493$ | $\text{valor-p} = 0,00147$.
+  * **Conclusão:** Como $\text{valor-p} \le 0,05$, rejeita-se $H_0$. As variâncias são diferentes, exigindo o teste $t$ de Welch.
+* **(c) Teste t de Welch:**
+  * **Hipóteses:** $H_0: \mu_1 = \mu_2$ vs. $H_1: \mu_1 \ne \mu_2$.
+  * **Resultados:** $t_{\text{obs}} = -2,3875$ ($gl = 19,938$) | $t_{\text{crít}} = \pm 2,0864$ | $\text{valor-p} = 0,02696$.
+  * **Conclusão:** Como $\text{valor-p} \le 0,05$, rejeita-se $H_0$. Há diferença significativa entre os tempos médios de espera nas duas lojas, sendo maior na unidade Heliópolis.
+* **(d) Graus de liberdade não inteiros:** Sob variâncias heterogêneas, a estatística de Welch é aproximada pela fórmula de Welch-Satterthwaite:
+  $$\nu = \frac{(s_1^2/n_1 + s_2^2/n_2)^2}{\frac{(s_1^2/n_1)^2}{n_1 - 1} + \frac{(s_2^2/n_2)^2}{n_2 - 1}} \approx 19,938$$
+  Com $\nu = 19,938$, o valor crítico é $\pm 2,0864$; usando a parte inteira ($\lfloor \nu \rfloor = 19$), o crítico passa para $\pm 2,0930$ (ligeiramente mais conservador, mantendo a mesma decisão).
+
+---
+
+# Etapa 3: Preços da Cesta Básica
+
+```{r etapa3}
+cen3 <- c(27.90, 8.49, 9.98, 16.90, 7.99, 5.79, 6.49, 4.29, 9.49, 2.99, 2.49, 24.90)
+hel3 <- c(27.49, 8.29, 9.79, 16.49, 8.19, 5.49, 6.29, 4.19, 9.29, 2.89, 2.59, 24.39)
+
+# (b) Diferenças pareadas
+d <- cen3 - hel3
+c(Media_d = mean(d), DP_d = sd(d))
+
+# (c) Teste t pareado
+t.test(cen3, hel3, paired = TRUE)
+qt(1 - alpha / 2, 11)
+```
+
+* **(a) Justificativa do pareamento:** As amostras são dependentes porque cada par de observações corresponde ao preço do **mesmo produto** (mesma especificação e peso) coletado na mesma data nas duas lojas. A fonte do pareamento é o produto da cesta básica.
+* **(b) Medidas das diferenças:** Média $\bar{d} = \text{R\$ } 0,1933$ e desvio padrão $s_d = \text{R\$ } 0,2037$.
+* **(c) Teste t pareado:**
+  * **Hipóteses:** $H_0: \mu_D = 0$ vs. $H_1: \mu_D \ne 0$.
+  * **Resultados:** $t_{\text{obs}} = 3,2878$ ($gl = 11$) | $t_{\text{crít}} = \pm 2,2010$ | $\text{valor-p} = 0,00723$.
+  * **Conclusão:** Como $\text{valor-p} \le 0,05$, rejeita-se $H_0$. Existe diferença significativa entre os preços médios da cesta básica, sendo mais caros na loja Centro.
+
+---
+
+# Etapa 4: Teste A/B do Programa de Fidelidade
+
+```{r etapa4}
+x <- c(92, 68); n <- c(400, 400)
+p <- x / n
+pc <- sum(x) / sum(n)
+c(pA = p[1], pB = p[2], p_combinado = pc, esperados = c(n * pc, n * (1 - pc)))
+
+prop.test(x, n, alternative = "greater", correct = FALSE)
+z_obs <- (p[1] - p[2]) / sqrt(pc * (1 - pc) * (1 / n[1] + 1 / n[2]))
+c(Z_obs = z_obs, Z_crit = qnorm(1 - alpha), valor_p = pnorm(z_obs, lower.tail = FALSE))
+```
+
+* **(a) Proporções e validade:** $\hat{p}_A = 0,23$ ($23\%$) e $\hat{p}_B = 0,17$ ($17\%$). Todos os números esperados de sucessos ($80$ e $80$) e fracassos ($320$ e $320$) são maiores ou iguais a $5$, validando a aproximação normal.
+* **(b) Teste Z para duas proporções:**
+  * **Hipóteses:** $H_0: p_A \le p_B$ vs. $H_1: p_A > p_B$.
+  * **Resultados:** $Z_{\text{obs}} = 2,1213$ ($\chi^2 = 4,50$) | $Z_{\text{crít}} = 1,6449$ | $\text{valor-p} = 0,01695$.
+  * **Conclusão:** Como $\text{valor-p} \le 0,05$, rejeita-se $H_0$. A abordagem verbal pelo operador de caixa (A) gera adesão significativamente superior à entrega de folhetos (B).
+
+---
+
+# Etapa 5: Preço do Frango e Quantidade Vendida
+
+```{r etapa5}
+preco <- c(9.90, 10.50, 11.20, 11.90, 12.50, 12.90, 13.50, 13.90, 10.90, 11.50, 12.20, 13.20)
+qtd   <- c(412, 385, 378, 345, 338, 322, 309, 288, 370, 372, 340, 318)
+
+mod <- lm(qtd ~ preco)
+plot(preco, qtd, pch = 19, main = "Preço Promocional vs. Quantidade Vendida",
+     xlab = "Preço (R$/kg)", ylab = "Quantidade vendida (kg)")
+abline(mod, col = "red", lwd = 2)
+
+cor.test(preco, qtd)
+summary(mod)
+anova(mod)
+qt(1 - alpha / 2, 10) # Valor crítico t para os parâmetros
+predict(mod, data.frame(preco = 12))
+```
+
+* **(a) Diagrama de dispersão:** Indica uma relação **linear**, **negativa** (inversamente proporcional) e **forte** entre o preço e a quantidade vendida.
+* **(b) Correlação de Pearson:** $r = -0,9858$ ($\text{valor-p} = 4,13 \times 10^{-9}$), classificada como correlação linear negativa muito forte.
+* **(c) Modelo ajustado ($\hat{y} = \hat{a}x + \hat{b}$):** $\hat{a} = -29,1293$ e $\hat{b} = 696,9514$, logo $\hat{y} = -29,1293x + 696,9514$. O coeficiente $\hat{a}$ indica que cada aumento de $\text{R\$ } 1,00/\text{kg}$ reduz as vendas semanais em média em $29,13\text{ kg}$.
+* **(d) Qualidade do ajuste e ANOVA:** $R^2 = 0,9717$ ($97,17\%$ da variação na quantidade vendida é explicada pelo preço). Pela tabela ANOVA: $\text{SQR} = 13.797,56$, $\text{SQE} = 401,36$, $\text{SQT} = 14.198,92$ e $\hat{\sigma}^2 = 401,36 / 10 = 40,136\text{ kg}^2$.
+* **(e) Testes t para os parâmetros ($t_{\text{crít}} = \pm 2,2281$, $gl = 10$):**
+  * Para $a$ ($H_0: a = 0$ vs. $H_1: a \ne 0$): $t_{\text{obs}} = -18,541$, $\text{valor-p} = 4,13 \times 10^{-9} \le 0,05$ (rejeita-se $H_0$; a inclinação é significativa).
+  * Para $b$ ($H_0: b = 0$ vs. $H_1: b \ne 0$): $t_{\text{obs}} = 36,924$, $\text{valor-p} = 5,32 \times 10^{-12} \le 0,05$ (rejeita-se $H_0$; o intercepto é significativo).
+* **(f) Estimativa para $\text{R\$ } 12,00/\text{kg}$:** $\hat{y} = -29,1293(12) + 696,9514 = 347,40\text{ kg}$.
+
+```{r etapa5_residuos}
+plot(fitted(mod), resid(mod), pch = 19, main = "Resíduos vs. Valores Ajustados",
+     xlab = "Valores ajustados", ylab = "Resíduos")
+abline(h = 0, lty = 2, col = "red")
+```
+
+* **(g) Homocedasticidade:** Os resíduos distribuem-se aleatoriamente em torno de zero, sem formato de funil ou padrão sistemático, atendendo descritivamente ao pressuposto de variância constante.
+* **(h) Adequação para $\text{R\$ } 20,00/\text{kg}$:** **Não é adequado**, pois os dados observados cobrem apenas a faixa de $\text{R\$ } 9,90$ a $\text{R\$ } 13,90/\text{kg}$. Prever para $\text{R\$ } 20,00/\text{kg}$ ($\hat{y} \approx 114,37\text{ kg}$) configura **extrapolação**, onde a relação linear pode não se manter.
